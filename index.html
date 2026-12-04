@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA READING // Sight-Reading Arcade</title>
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+  <style>
+    :root {
+      --bg-dark: #07090f;
+      --card-bg: rgba(15, 20, 34, 0.78);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --cyan: #22d3ee;
+      --violet: #a855f7;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(34, 211, 238, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 85, 247, 0.05) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .aura-orb {
+      position: fixed;
+      border-radius: 999px;
+      filter: blur(90px);
+      opacity: 0.28;
+      z-index: 0;
+      pointer-events: none;
+      animation: floatOrb 10s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 340px;
+      height: 340px;
+      background: var(--cyan);
+      top: -80px;
+      left: -80px;
+    }
+
+    .orb-2 {
+      width: 380px;
+      height: 380px;
+      background: var(--violet);
+      bottom: -100px;
+      right: -90px;
+      animation-delay: -4s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -22px) scale(1.08); }
+    }
+
+    .arena {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 660px;
+      background: var(--card-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 24px 26px 28px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .arena.flash-correct {
+      border-color: rgba(16, 185, 129, 0.7);
+      box-shadow:
+        0 0 35px rgba(16, 185, 129, 0.28),
+        0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .arena.flash-wrong {
+      border-color: rgba(244, 63, 94, 0.75);
+      box-shadow:
+        0 0 35px rgba(244, 63, 94, 0.28),
+        0 24px 60px rgba(0, 0, 0, 0.65);
+      animation: shakeX 0.34s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes shakeX {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(4px); }
+      30%, 50%, 70% { transform: translateX(-5px); }
+      40%, 60% { transform: translateX(5px); }
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(168, 85, 247, 0.22));
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--cyan);
+    }
+
+    .midi-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .midi-pill.connected {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+
+    .midi-pill.warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+    }
+
+    .aura-meter {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .aura-meter span {
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 9px;
+      margin-bottom: 18px;
+    }
+
+    .hud-box {
+      background: rgba(9, 13, 24, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 14px;
+      padding: 10px 11px;
+      text-align: left;
+    }
+
+    .hud-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .hud-val {
+      font-size: 17px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .val-score { color: var(--cyan); }
+    .val-streak { color: var(--amber); }
+    .val-best { color: var(--violet); }
+    .val-acc { color: var(--emerald); }
+    .val-clef { color: #f8fafc; }
+
+    .staff-stage {
+      position: relative;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+      border-radius: 16px;
+      padding: 14px 12px;
+      min-height: 185px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        inset 0 2px 10px rgba(15, 23, 42, 0.08),
+        0 10px 25px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .clef-tag {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #f8fafc;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    }
+
+    .status-banner {
+      margin: 16px 0 14px;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      color: var(--text-muted);
+      padding: 7px 14px;
+      transition: all 0.2s ease;
+    }
+
+    .status-banner.ok {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .status-banner.err {
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.38);
+    }
+
+    .accidental-bar {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .accidental-bar.visible {
+      display: flex;
+    }
+
+    .acc-btn {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 9px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .acc-btn.active {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.2);
+      color: #a5f3fc;
+    }
+
+    .notes-pad {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 9px;
+    }
+
+    .note-key {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 15px 4px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .note-key:hover:not(:disabled),
+    .note-key.kb-active {
+      transform: translateY(-3px);
+      border-color: var(--cyan);
+      box-shadow: 0 8px 20px rgba(34, 211, 238, 0.22);
+      background: linear-gradient(180deg, rgba(34, 211, 238, 0.2) 0%, rgba(15, 23, 42, 0.95) 100%);
+    }
+
+    .note-key:active:not(:disabled) {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .note-key:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .note-key.hit {
+      border-color: var(--emerald) !important;
+      background: rgba(16, 185, 129, 0.25) !important;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.4) !important;
+    }
+
+    .note-key.miss {
+      border-color: var(--rose) !important;
+      background: rgba(244, 63, 94, 0.25) !important;
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.35) !important;
+    }
+
+    .note-letter {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .shortcut-hint {
+      margin-top: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .bottom-controls {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    select, .pill-btn {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-main);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    select:hover, .pill-btn:hover {
+      border-color: var(--cyan);
+    }
+
+    .pill-btn.active {
+      border-color: var(--violet);
+      background: rgba(168, 85, 247, 0.18);
+      color: #e9d5ff;
+    }
+
+    @media (max-width: 560px) {
+      .hud-grid { grid-template-columns: repeat(3, 1fr); }
+      .notes-pad { gap: 6px; }
+      .note-letter { font-size: 16px; }
+      .shortcut-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aura-orb orb-1"></div>
+  <div class="aura-orb orb-2"></div>
+
+  <main class="arena" id="arena">
+    <div class="top-bar">
+      <div class="brand-badge" id="mode-badge">AURA SIGHT-READ // NATURAL NOTES</div>
+      <div class="top-right">
+        <div class="midi-pill" id="midi-status" title="MIDI Keyboard Status">MIDI: WAITING</div>
+        <div class="aura-meter">Rank: <span id="aura-rank">NOVICE</span></div>
+      </div>
+    </div>
+
+    <section class="hud-grid">
+      <div class="hud-box">
+        <div class="hud-label">Score</div>
+        <div class="hud-val val-score" id="score">0</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label">Streak</div>
+        <div class="hud-val val-streak" id="streak">0</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label">Best</div>
+        <div class="hud-val val-best" id="best-streak">0</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label">Accuracy</div>
+        <div class="hud-val val-acc" id="accuracy">100%</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label">Clef</div>
+        <div class="hud-val val-clef" id="clef-hud">TREBLE</div>
+      </div>
+    </section>
+
+    <section class="staff-stage">
+      <span class="clef-tag" id="clef-badge">TREBLE CLEF</span>
+      <div id="staff-canvas"></div>
+    </section>
+
+    <div class="status-banner" id="feedback">
+      Play on your MIDI piano, click a note, or press A–G
+    </div>
+
+    <div class="accidental-bar" id="accidental-bar">
+      <button class="acc-btn active" data-acc="" type="button">Natural</button>
+      <button class="acc-btn" data-acc="#" type="button">Sharp (#)</button>
+      <button class="acc-btn" data-acc="b" type="button">Flat (b)</button>
+    </div>
+
+    <section class="notes-pad" id="notes-pad"></section>
+
+    <footer class="bottom-controls">
+      <div class="control-group">
+        <select id="clef-mode" aria-label="Clef Mode">
+          <option value="both">Random: Treble + Bass</option>
+          <option value="treble">Treble Clef Only</option>
+          <option value="bass">Bass Clef Only</option>
+        </select>
+
+        <select id="focus-mode" aria-label="Practice Focus">
+          <option value="balanced">Focus: Balanced</option>
+          <option value="weak">Focus: Weak Notes Boost</option>
+        </select>
+
+        <button class="pill-btn" id="ledger-toggle" type="button">Ledger Notes: OFF</button>
+        <button class="pill-btn" id="accidental-toggle" type="button">Sharps/Flats: OFF</button>
+        <button class="pill-btn active" id="sound-toggle" type="button">Sound: ON</button>
+      </div>
+
+      <div class="control-group">
+        <button class="pill-btn" id="reset-btn" type="button">Reset Stats</button>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const { Renderer, Stave, StaveNote, Voice, Formatter, Accidental } = Vex.Flow;
+
+    const NOTES = ["C", "D", "E", "F", "G", "A", "B"];
+    const SEMITONE_TO_SHARP = {
+      0: "C",
+      1: "C#",
+      2: "D",
+      3: "D#",
+      4: "E",
+      5: "F",
+      6: "F#",
+      7: "G",
+      8: "G#",
+      9: "A",
+      10: "A#",
+      11: "B"
+    };
+
+    const BASE_POOLS = {
+      treble: [
+        { letter: "E", key: "e/4", ledger: false },
+        { letter: "F", key: "f/4", ledger: false },
+        { letter: "G", key: "g/4", ledger: false },
+        { letter: "A", key: "a/4", ledger: false },
+        { letter: "B", key: "b/4", ledger: false },
+        { letter: "C", key: "c/5", ledger: false },
+        { letter: "D", key: "d/5", ledger: false },
+        { letter: "E", key: "e/5", ledger: false },
+        { letter: "F", key: "f/5", ledger: false }
+      ],
+      bass: [
+        { letter: "G", key: "g/2", ledger: false },
+        { letter: "A", key: "a/2", ledger: false },
+        { letter: "B", key: "b/2", ledger: false },
+        { letter: "C", key: "c/3", ledger: false },
+        { letter: "D", key: "d/3", ledger: false },
+        { letter: "E", key: "e/3", ledger: false },
+        { letter: "F", key: "f/3", ledger: false },
+        { letter: "G", key: "g/3", ledger: false },
+        { letter: "A", key: "a/3", ledger: false }
+      ]
+    };
+
+    const LEDGER_POOLS = {
+      treble: [
+        { letter: "C", key: "c/4", ledger: true },
+        { letter: "G", key: "g/5", ledger: true },
+        { letter: "A", key: "a/5", ledger: true }
+      ],
+      bass: [
+        { letter: "E", key: "e/2", ledger: true },
+        { letter: "F", key: "f/2", ledger: true },
+        { letter: "B", key: "b/3", ledger: true },
+        { letter: "C", key: "c/4", ledger: true }
+      ]
+    };
+
+    const ACCIDENTAL_CANDIDATES = [
+      { acc: "#", deltaSemitone: 1 },
+      { acc: "b", deltaSemitone: -1 }
+    ];
+
+    let score = 0;
+    let streak = 0;
+    let attempts = 0;
+    let correctCount = 0;
+    let bestStreak = Number(localStorage.getItem("aura_sight_best") || 0);
+    let ledgerEnabled = false;
+    let accidentalsEnabled = false;
+    let selectedAccidental = "";
+    let locked = false;
+    let soundEnabled = true;
+    let target = null;
+    let audioCtx = null;
+
+    const noteStats = {};
+    NOTES.forEach((n) => {
+      noteStats[n] = { seen: 0, wrong: 0 };
+    });
+
+    const arenaEl = document.getElementById("arena");
+    const modeBadgeEl = document.getElementById("mode-badge");
+    const scoreEl = document.getElementById("score");
+    const streakEl = document.getElementById("streak");
+    const bestStreakEl = document.getElementById("best-streak");
+    const accuracyEl = document.getElementById("accuracy");
+    const clefHudEl = document.getElementById("clef-hud");
+    const clefBadgeEl = document.getElementById("clef-badge");
+    const feedbackEl = document.getElementById("feedback");
+    const auraRankEl = document.getElementById("aura-rank");
+    const midiStatusEl = document.getElementById("midi-status");
+    const accidentalBarEl = document.getElementById("accidental-bar");
+    const notesPadEl = document.getElementById("notes-pad");
+    const clefModeEl = document.getElementById("clef-mode");
+    const focusModeEl = document.getElementById("focus-mode");
+    const ledgerToggleEl = document.getElementById("ledger-toggle");
+    const accidentalToggleEl = document.getElementById("accidental-toggle");
+    const soundToggleEl = document.getElementById("sound-toggle");
+    const resetBtnEl = document.getElementById("reset-btn");
+
+    bestStreakEl.textContent = bestStreak;
+
+    function keyToMidiNumber(keyStr, acc = "") {
+      const [noteName, octaveStr] = keyStr.split("/");
+      const semitoneMap = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+      const accOffset = acc === "#" ? 1 : acc === "b" ? -1 : 0;
+      const octave = Number(octaveStr);
+      return (octave + 1) * 12 + semitoneMap[noteName.toLowerCase()] + accOffset;
+    }
+
+    function midiToLabel(midiNum) {
+      const octave = Math.floor(midiNum / 12) - 1;
+      const semitone = ((midiNum % 12) + 12) % 12;
+      return `${SEMITONE_TO_SHARP[semitone]}${octave}`;
+    }
+
+    function midiToFreq(midiNum) {
+      return 440 * Math.pow(2, (midiNum - 69) / 12);
+    }
+
+    function formatTargetName(item) {
+      return `${item.letter}${item.acc} (${item.key.replace("/", "").toUpperCase()}${item.acc})`;
+    }
+
+    function updateModeBadge() {
+      modeBadgeEl.textContent = accidentalsEnabled
+        ? "AURA SIGHT-READ // NATURAL + # / b"
+        : "AURA SIGHT-READ // NATURAL NOTES";
+    }
+
+    function getActivePool(clef) {
+      const baseList = ledgerEnabled
+        ? [...BASE_POOLS[clef], ...LEDGER_POOLS[clef]]
+        : BASE_POOLS[clef];
+
+      if (!accidentalsEnabled) {
+        return baseList.map((n) => ({ ...n, acc: "" }));
+      }
+
+      const expanded = [];
+      baseList.forEach((n) => {
+        expanded.push({ ...n, acc: "" });
+        ACCIDENTAL_CANDIDATES.forEach((cand) => {
+          expanded.push({ ...n, acc: cand.acc });
+        });
+      });
+      return expanded;
+    }
+
+    function getAuraRank(currentStreak) {
+      if (currentStreak >= 20) return "GODLIKE AURA";
+      if (currentStreak >= 12) return "MAESTRO";
+      if (currentStreak >= 7) return "SHARPSHOOTER";
+      if (currentStreak >= 3) return "LOCKED IN";
+      return "NOVICE";
+    }
+
+    function updateAccuracyUI() {
+      if (attempts === 0) {
+        accuracyEl.textContent = "100%";
+        return;
+      }
+      const pct = Math.round((correctCount / attempts) * 100);
+      accuracyEl.textContent = `${pct}%`;
+    }
+
+    function playTone(freq, type = "triangle", duration = 0.28) {
+      if (!soundEnabled || !freq) return;
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function playBuzz() {
+      playTone(135, "sawtooth", 0.22);
+    }
+
+    function buildPad() {
+      notesPadEl.innerHTML = "";
+      NOTES.forEach((letter) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "note-key";
+        btn.dataset.note = letter;
+        btn.innerHTML = `
+          <span class="note-letter">${letter}</span>
+          <span class="shortcut-hint">${letter}</span>
+        `;
+        btn.addEventListener("click", () => {
+          const guessAcc = accidentalsEnabled ? selectedAccidental : "";
+          handleGuess(`${letter}${guessAcc}`, letter);
+        });
+        notesPadEl.appendChild(btn);
+      });
+    }
+
+    function setPadState({ disabled = false, clearMarks = true } = {}) {
+      document.querySelectorAll(".note-key").forEach((btn) => {
+        btn.disabled = disabled;
+        if (clearMarks) {
+          btn.classList.remove("hit", "miss", "kb-active");
+        }
+      });
+    }
+
+    function chooseClef() {
+      const mode = clefModeEl.value;
+      if (mode === "both") {
+        return Math.random() < 0.5 ? "treble" : "bass";
+      }
+      return mode;
+    }
+
+    function pickNoteFromPool(pool) {
+      if (focusModeEl.value !== "weak") {
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      const weights = pool.map((item) => {
+        const st = noteStats[item.letter] || { seen: 0, wrong: 0 };
+        const errorBoost = st.wrong * 3.5;
+        const noveltyBoost = Math.max(0, 3 - st.seen) * 0.8;
+        return 1 + errorBoost + noveltyBoost;
+      });
+
+      const totalWeight = weights.reduce((acc, w) => acc + w, 0);
+      let roll = Math.random() * totalWeight;
+
+      for (let i = 0; i < pool.length; i++) {
+        roll -= weights[i];
+        if (roll <= 0) return pool[i];
+      }
+      return pool[pool.length - 1];
+    }
+
+    function renderStaff(clef, noteKey, acc = "") {
+      const container = document.getElementById("staff-canvas");
+      container.innerHTML = "";
+
+      const renderer = new Renderer(container, Renderer.Backends.SVG);
+      renderer.resize(390, 165);
+      const context = renderer.getContext();
+
+      const stave = new Stave(24, 24, 340);
+      stave.addClef(clef);
+      stave.setContext(context).draw();
+
+      const staveNote = new StaveNote({
+        clef,
+        keys: [noteKey],
+        duration: "q"
+      });
+
+      if (acc) {
+        staveNote.addModifier(new Accidental(acc), 0);
+      }
+
+      const voice = new Voice({ num_beats: 1, beat_value: 4 });
+      voice.addTickables([staveNote]);
+
+      new Formatter().joinVoices([voice]).format([voice], 230);
+      voice.draw(context, stave);
+    }
+
+    function nextNote() {
+      locked = false;
+      arenaEl.classList.remove("flash-correct", "flash-wrong");
+      setPadState({ disabled: false, clearMarks: true });
+
+      feedbackEl.className = "status-banner";
+      feedbackEl.textContent = accidentalsEnabled
+        ? "Play on MIDI piano, or pick Natural/# /b + A–G"
+        : "Play on your MIDI piano, click a note, or press A–G";
+
+      const clef = chooseClef();
+      const pool = getActivePool(clef);
+      const picked = pickNoteFromPool(pool);
+      target = {
+        clef,
+        midi: keyToMidiNumber(picked.key, picked.acc),
+        ...picked
+      };
+
+      if (noteStats[picked.letter]) {
+        noteStats[picked.letter].seen += 1;
+      }
+
+      clefHudEl.textContent = clef.toUpperCase();
+      const tags = [clef.toUpperCase()];
+      if (picked.ledger) tags.push("LEDGER");
+      if (picked.acc) tags.push(picked.acc === "#" ? "SHARP" : "FLAT");
+      clefBadgeEl.textContent = tags.join(" // ");
+
+      renderStaff(clef, picked.key, picked.acc);
+    }
+
+    function handleGuess(displayLabel, baseLetter, midiNote = null) {
+      if (locked || !target) return;
+      locked = true;
+      setPadState({ disabled: true, clearMarks: false });
+      attempts += 1;
+
+      const isMidiInput = typeof midiNote === "number";
+      const expectedLabel = `${target.letter}${target.acc}`;
+      const isCorrect = isMidiInput
+        ? midiNote === target.midi
+        : displayLabel.toUpperCase() === expectedLabel.toUpperCase();
+
+      const chosenBtn = document.querySelector(`.note-key[data-note="${baseLetter}"]`);
+      const rightBtn = document.querySelector(`.note-key[data-note="${target.letter}"]`);
+
+      if (chosenBtn && !isCorrect) {
+        chosenBtn.classList.add("kb-active");
+        setTimeout(() => chosenBtn.classList.remove("kb-active"), 160);
+      }
+
+      if (isCorrect) {
+        correctCount += 1;
+        score += 10 + Math.min(streak * 2, 30);
+        streak += 1;
+        if (streak > bestStreak) {
+          bestStreak = streak;
+          localStorage.setItem("aura_sight_best", String(bestStreak));
+        }
+
+        if (rightBtn) rightBtn.classList.add("hit");
+        arenaEl.classList.add("flash-correct");
+        feedbackEl.className = "status-banner ok";
+        feedbackEl.textContent = `CLEAN HIT! ${formatTargetName(target)} — Streak x${streak}`;
+        playTone(isMidiInput ? midiToFreq(midiNote) : midiToFreq(target.midi), "triangle", 0.32);
+      } else {
+        streak = 0;
+        if (noteStats[target.letter]) {
+          noteStats[target.letter].wrong += 1;
+        }
+        if (chosenBtn && chosenBtn !== rightBtn) chosenBtn.classList.add("miss");
+        if (rightBtn) rightBtn.classList.add("hit");
+        arenaEl.classList.add("flash-wrong");
+        feedbackEl.className = "status-banner err";
+        const playedLabel = isMidiInput ? midiToLabel(midiNote) : displayLabel;
+        feedbackEl.textContent = `WRONG! You played ${playedLabel} — Target was ${formatTargetName(target)}`;
+        playBuzz();
+      }
+
+      scoreEl.textContent = score;
+      streakEl.textContent = streak;
+      bestStreakEl.textContent = bestStreak;
+      auraRankEl.textContent = getAuraRank(streak);
+      updateAccuracyUI();
+
+      setTimeout(nextNote, 1050);
+    }
+
+    function onMidiMessage(event) {
+      const [status, data1, data2] = event.data;
+      const command = status & 0xf0;
+      if (command === 0x90 && data2 > 0) {
+        const semitone = ((data1 % 12) + 12) % 12;
+        const baseLetter = SEMITONE_TO_SHARP[semitone].replace("#", "");
+        handleGuess(midiToLabel(data1), baseLetter, data1);
+      }
+    }
+
+    function refreshMidiDevices(midiAccess) {
+      const inputs = Array.from(midiAccess.inputs.values());
+      inputs.forEach((input) => {
+        input.onmidimessage = onMidiMessage;
+      });
+
+      if (inputs.length > 0) {
+        const names = inputs.map((i) => i.name).join(", ");
+        midiStatusEl.textContent = `MIDI: ${names}`;
+        midiStatusEl.title = `Connected: ${names}`;
+        midiStatusEl.className = "midi-pill connected";
+      } else {
+        midiStatusEl.textContent = "MIDI: PLUG KEYBOARD";
+        midiStatusEl.title = "Connect a USB/Bluetooth MIDI keyboard";
+        midiStatusEl.className = "midi-pill warn";
+      }
+    }
+
+    async function initMidi() {
+      if (!navigator.requestMIDIAccess) {
+        midiStatusEl.textContent = "MIDI: UNSUPPORTED";
+        midiStatusEl.title = "Use Chrome, Edge, or Opera over HTTPS or localhost";
+        midiStatusEl.className = "midi-pill warn";
+        return;
+      }
+
+      try {
+        const midiAccess = await navigator.requestMIDIAccess();
+        refreshMidiDevices(midiAccess);
+        midiAccess.onstatechange = () => refreshMidiDevices(midiAccess);
+      } catch (err) {
+        midiStatusEl.textContent = "MIDI: BLOCKED";
+        midiStatusEl.title = "Allow MIDI permission in browser settings";
+        midiStatusEl.className = "midi-pill warn";
+      }
+    }
+
+    document.querySelectorAll(".acc-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedAccidental = btn.dataset.acc || "";
+        document.querySelectorAll(".acc-btn").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat) return;
+      if (e.key === "#" && accidentalsEnabled) {
+        selectedAccidental = "#";
+        document.querySelectorAll(".acc-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.acc === "#");
+        });
+        return;
+      }
+      if (e.key.toLowerCase() === "b" && accidentalsEnabled && !e.shiftKey) {
+        selectedAccidental = "b";
+        document.querySelectorAll(".acc-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.acc === "b");
+        });
+        return;
+      }
+
+      const key = e.key.toUpperCase();
+      if (NOTES.includes(key)) {
+        const btn = document.querySelector(`.note-key[data-note="${key}"]`);
+        if (btn && !btn.disabled) {
+          btn.classList.add("kb-active");
+          setTimeout(() => btn.classList.remove("kb-active"), 130);
+        }
+        const guessAcc = accidentalsEnabled ? selectedAccidental : "";
+        handleGuess(`${key}${guessAcc}`, key);
+      }
+    });
+
+    ledgerToggleEl.addEventListener("click", () => {
+      ledgerEnabled = !ledgerEnabled;
+      ledgerToggleEl.textContent = `Ledger Notes: ${ledgerEnabled ? "ON" : "OFF"}`;
+      ledgerToggleEl.classList.toggle("active", ledgerEnabled);
+      nextNote();
+    });
+
+    accidentalToggleEl.addEventListener("click", () => {
+      accidentalsEnabled = !accidentalsEnabled;
+      accidentalToggleEl.textContent = `Sharps/Flats: ${accidentalsEnabled ? "ON" : "OFF"}`;
+      accidentalToggleEl.classList.toggle("active", accidentalsEnabled);
+      accidentalBarEl.classList.toggle("visible", accidentalsEnabled);
+      if (!accidentalsEnabled) {
+        selectedAccidental = "";
+        document.querySelectorAll(".acc-btn").forEach((b) => {
+          b.classList.toggle("active", (b.dataset.acc || "") === "");
+        });
+      }
+      updateModeBadge();
+      nextNote();
+    });
+
+    soundToggleEl.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundToggleEl.textContent = `Sound: ${soundEnabled ? "ON" : "OFF"}`;
+      soundToggleEl.classList.toggle("active", soundEnabled);
+    });
+
+    resetBtnEl.addEventListener("click", () => {
+      score = 0;
+      streak = 0;
+      attempts = 0;
+      correctCount = 0;
+      NOTES.forEach((n) => {
+        noteStats[n] = { seen: 0, wrong: 0 };
+      });
+      scoreEl.textContent = "0";
+      streakEl.textContent = "0";
+      auraRankEl.textContent = getAuraRank(0);
+      updateAccuracyUI();
+      nextNote();
+    });
+
+    clefModeEl.addEventListener("change", nextNote);
+    focusModeEl.addEventListener("change", nextNote);
+
+    buildPad();
+    updateModeBadge();
+    nextNote();
+    initMidi();
+  </script>
+</body>
+</html>
